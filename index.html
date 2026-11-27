@@ -1,0 +1,60 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>CHAHINE BATTLE 2019 PLUS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101710;color:white;font-family:Arial;overflow:hidden}canvas{width:100vw;height:100dvh;display:block;touch-action:none}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 4px #000;font-weight:bold}.pill{background:#101820dd;padding:8px 10px;border-radius:10px;border:1px solid #ffffff33;font-size:13px}
+#menu{position:fixed;inset:0;background:#07100deF;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.panel{width:min(560px,100%);max-height:95dvh;overflow:auto;background:#19251d;border:1px solid #8ba77a66;border-radius:18px;padding:18px;text-align:center}
+h1{color:#e2efb6;margin:2px 0 6px}p{color:#d4dfd1;line-height:1.5;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.choice{background:#29392c;border:2px solid #52664d;color:white;border-radius:12px;padding:9px 4px;font-size:12px}.choice.selected{border-color:#e1ef9b;background:#43563a}.portrait{height:48px;width:48px;border-radius:50%;margin:0 auto 5px;border:2px solid #e2e9c7;background:radial-gradient(circle at 50% 30%,#f2c8a0 0 22%,#303a35 24% 55%,#151b18 56%)}.swatch{height:30px;border-radius:7px;margin:0 auto 5px;width:70%}
+button{border:0;border-radius:12px;background:#ddeb9e;color:#172016;font-weight:bold;padding:12px 20px;font-size:16px;margin-top:7px}
+#hint{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:#101820cc;padding:7px 9px;border-radius:8px;font-size:11px;white-space:nowrap}
+#controls{position:fixed;bottom:15px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;align-items:end;pointer-events:none}
+#stick{width:122px;height:122px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;position:relative;pointer-events:auto;touch-action:none}#knob{width:46px;height:46px;border-radius:50%;background:#e7f4c8cc;position:absolute;left:36px;top:36px}
+.actions{display:flex;gap:8px;pointer-events:auto}.act{width:62px;height:62px;border-radius:50%;background:#e6f0d8dd;color:#172016;border:3px solid #354d31;font-size:12px}#reload{background:#e7c987}
+</style></head><body><canvas id="game"></canvas><div id="hud"><div class="pill" id="stats">❤️100 | 🔫30</div><div class="pill" id="left">اللاعبون: 12</div></div><div id="hint">العصا للحركة • إطلاق لإطلاق النار • اختر شخصيتك وسلاحك قبل البدء</div>
+<div id="controls" style="display:none"><div id="stick"><div id="knob"></div></div><div class="actions"><button class="act" id="reload">تلقيم</button><button class="act" id="fire">إطلاق</button></div></div>
+<div id="menu"><div class="panel"><h1>CHAHINE BATTLE 2019 PLUS</h1><p>اختر الشخصية والسلاح والسكن قبل دخول المباراة.</p><b>الشخصيات</b><div class="grid" id="chars"></div><b>الأسلحة والسكنات</b><div class="grid" id="guns"></div><button id="play">ابدأ المباراة</button><p>نسخة تجريبية مستقلة تعمل دون إنترنت. الشخصيات والأسلحة والسكنات أصلية من تصميم هذه اللعبة وليست أصولاً رسمية من Garena.</p></div></div>
+<script>
+(()=>{
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');let W,H,D;function size(){D=devicePixelRatio||1;W=canvas.width=innerWidth*D;H=canvas.height=innerHeight*D}addEventListener('resize',size);size();
+const characters=[
+{name:'شاهين',hair:'#171717',shirt:'#b52d2d',pants:'#202020',skin:'#c78f6d',desc:'مقاتل الظلال'},
+{name:'الصياد',hair:'#d7c8a1',shirt:'#647e43',pants:'#39472e',skin:'#d6a17c',desc:'تمويه الغابة'},
+{name:'الرحّال',hair:'#34251d',shirt:'#b48a4f',pants:'#6c573a',skin:'#c58b68',desc:'خبير الصحراء'},
+{name:'الحارس',hair:'#303b55',shirt:'#486a9c',pants:'#26384d',skin:'#bd8d72',desc:'درع أزرق'},
+{name:'الناري',hair:'#5c1d18',shirt:'#a83d22',pants:'#302323',skin:'#d19a79',desc:'لهيب أحمر'},
+{name:'المتخفّي',hair:'#101010',shirt:'#3b5145',pants:'#192820',skin:'#b98163',desc:'ظل أخضر'}
+];
+const weapons=[
+{name:'AR-01',type:'بندقية',skin:'#6e765f',accent:'#c6bd8d',power:34},
+{name:'AK-قديم',type:'بندقية',skin:'#75472c',accent:'#d7a65c',power:42},
+{name:'قنّاص',type:'قنّاص',skin:'#657c8d',accent:'#c4e3ed',power:70},
+{name:'رشّاش',type:'رشّاش',skin:'#30363d',accent:'#e0c85d',power:24},
+{name:'ذهبي',type:'بندقية',skin:'#bd8e25',accent:'#fff0a0',power:38},
+{name:'نيون',type:'بندقية',skin:'#282d54',accent:'#65f4e8',power:38}
+];
+let ci=0,wi=0,player,bots,shots,zone,camera,keys={},move={x:0,y:0},ammo=30,frame=0,playing=false,aim={x:0,y:0};
+function buildChoices(){let ch=document.querySelector('#chars'),gu=document.querySelector('#guns');characters.forEach((v,i)=>{let e=document.createElement('button');e.className='choice'+(i===ci?' selected':'');e.innerHTML=`<div class="portrait" style="background:radial-gradient(circle at 50% 30%,${v.skin} 0 22%,${v.hair} 24% 48%,${v.shirt} 49% 100%)"></div><b>${v.name}</b><br>${v.desc}`;e.onclick=()=>{ci=i;buildChoices()};ch.append(e)});weapons.forEach((v,i)=>{let e=document.createElement('button');e.className='choice'+(i===wi?' selected':'');e.innerHTML=`<div class="swatch" style="background:linear-gradient(90deg,${v.skin},${v.accent},${v.skin})"></div><b>${v.name}</b><br>${v.type}`;e.onclick=()=>{wi=i;buildChoices()};gu.append(e)})}buildChoices();
+const rand=(a,b)=>a+Math.random()*(b-a);
+function reset(){player={x:1100,y:800,hp:100,r:17,angle:0};bots=Array.from({length:11},()=>({x:rand(120,2080),y:rand(120,1480),hp:65,alive:true,cd:rand(40,120)}));shots=[];zone={x:1100,y:800,r:1040};camera={x:0,y:0};ammo=30;frame=0}
+document.querySelector('#play').onclick=()=>{reset();playing=true;document.querySelector('#menu').style.display='none';document.querySelector('#controls').style.display='flex'};
+function bullet(x,y,a,enemy=false){shots.push({x,y,vx:Math.cos(a)*(enemy?4.5:9),vy:Math.sin(a)*(enemy?4.5:9),life:75,enemy})}
+function drawCharacter(p,skin,angle,isPlayer){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);ctx.fillStyle=skin.pants;ctx.fillRect(-10,2,8,15);ctx.fillRect(3,2,8,15);ctx.fillStyle=skin.shirt;ctx.beginPath();ctx.ellipse(0,0,15,13,0,0,7);ctx.fill();ctx.fillStyle=skin.skin;ctx.beginPath();ctx.arc(0,-13,9,0,7);ctx.fill();ctx.fillStyle=skin.hair;ctx.beginPath();ctx.arc(0,-17,9,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle=weapons[wi].skin;ctx.fillRect(5,-5,25,6);ctx.fillStyle=weapons[wi].accent;ctx.fillRect(19,-4,8,2);if(isPlayer){ctx.strokeStyle='#f4f3c1';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.stroke()}ctx.restore()}
+function loop(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);if(!playing){requestAnimationFrame(loop);return}frame++;let cw=W/D,ch=H/D;camera.x=Math.max(0,Math.min(2200-cw,player.x-cw/2));camera.y=Math.max(0,Math.min(1600-ch,player.y-ch/2));ctx.setTransform(D,0,0,D,-camera.x*D,-camera.y*D);
+ctx.fillStyle='#35583b';ctx.fillRect(0,0,2200,1600);for(let i=0;i<110;i++){let x=i*197%2200,y=i*313%1600;ctx.fillStyle=i%4===0?'#927c4c':'#456747';ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(x,y,18+(i%5)*8,0,7);ctx.fill()}ctx.globalAlpha=1;
+for(let i=0;i<14;i++){let x=180+(i*137)%1850,y=160+(i*227)%1300;ctx.fillStyle='#767661';ctx.fillRect(x,y,66,52);ctx.fillStyle='#a49b7c';ctx.fillRect(x+7,y+7,52,38)}
+ctx.beginPath();ctx.arc(zone.x,zone.y,zone.r,0,7);ctx.strokeStyle='#a9dfff';ctx.lineWidth=5;ctx.stroke();if(frame%650===0&&zone.r>330)zone.r-=100;if(Math.hypot(player.x-zone.x,player.y-zone.y)>zone.r)player.hp-=.04;
+let dx=move.x+(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=move.y+(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0),l=Math.hypot(dx,dy)||1;player.x=Math.max(20,Math.min(2180,player.x+dx/l*3.2));player.y=Math.max(20,Math.min(1580,player.y+dy/l*3.2));
+bots.forEach(b=>{if(!b.alive)return;let a=Math.atan2(player.y-b.y,player.x-b.x),d=Math.hypot(player.x-b.x,player.y-b.y);if(d>190){b.x+=Math.cos(a)*.65;b.y+=Math.sin(a)*.65}else if(--b.cd<=0){bullet(b.x,b.y,a,true);b.cd=100+rand(0,50)}drawCharacter(b,{skin:'#c38e70',hair:'#29221d',shirt:'#9d5544',pants:'#39302c'},a,false);ctx.fillStyle='#222';ctx.fillRect(b.x-15,b.y-31,30,4);ctx.fillStyle='#76dc80';ctx.fillRect(b.x-15,b.y-31,30*Math.max(0,b.hp/65),4)});
+shots.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.life--;if(s.enemy){if(Math.hypot(s.x-player.x,s.y-player.y)<21){player.hp-=6;s.life=0}}else bots.forEach(b=>{if(b.alive&&Math.hypot(s.x-b.x,s.y-b.y)<20){b.hp-=weapons[wi].power/2;s.life=0;if(b.hp<=0)b.alive=false}});ctx.fillStyle=s.enemy?'#ffad65':weapons[wi].accent;ctx.beginPath();ctx.arc(s.x,s.y,4,0,7);ctx.fill()});shots=shots.filter(s=>s.life>0);
+drawCharacter(player,characters[ci],player.angle,true);
+let remaining=bots.filter(b=>b.alive).length+1;document.querySelector('#stats').textContent='❤️ '+Math.max(0,Math.ceil(player.hp))+' | 🔫 '+ammo+' | '+weapons[wi].name;document.querySelector('#left').textContent='اللاعبون: '+remaining;
+if(player.hp<=0||remaining===1){playing=false;document.querySelector('#controls').style.display='none';document.querySelector('#menu').style.display='flex';document.querySelector('#menu h1').textContent=player.hp>0?'فوز!':'انتهت المباراة';document.querySelector('#play').textContent='العب مجدداً'}
+requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function shoot(){if(!playing||ammo<=0)return;let b=bots.filter(v=>v.alive).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];let a=b?Math.atan2(b.y-player.y,b.x-player.x):player.angle;player.angle=a;bullet(player.x,player.y,a);ammo--}
+document.querySelector('#fire').onpointerdown=e=>{e.preventDefault();shoot()};document.querySelector('#reload').onclick=()=>ammo=30;
+addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);
+let stick=document.querySelector('#stick'),knob=document.querySelector('#knob'),drag=false;stick.onpointerdown=e=>{drag=true;stick.setPointerCapture(e.pointerId);moveStick(e)};stick.onpointermove=e=>{if(drag)moveStick(e)};function moveStick(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y),m=40;if(d>m){x=x/d*m;y=y/d*m}move={x:x/m,y:y/m};knob.style.left=36+x+'px';knob.style.top=36+y+'px'}function stop(){drag=false;move={x:0,y:0};knob.style.left='36px';knob.style.top='36px'}stick.onpointerup=stop;stick.onpointercancel=stop;
+})();
+</script></body></html>
